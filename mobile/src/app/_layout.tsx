@@ -12,6 +12,10 @@ export default function RootLayout() {
         <Stack.Screen name="mes-reservations" options={{ title: 'Mes réservations' }} />
         <Stack.Screen name="owner-reservations" options={{ title: 'Espace Propriétaire' }} />
         <Stack.Screen name="add-terrain" options={{ title: 'Nouveau terrain' }} />
+        <Stack.Screen name="admin-terrains" options={{ title: 'Espace Admin' }} />
+        <Stack.Screen name="register" options={{ title: 'Inscription' }} />
+        <Stack.Screen name="my-terrains" options={{ title: 'Mes terrains' }} />
+        <Stack.Screen name="manage-schedules" options={{ title: 'Gérer les horaires' }} />
       </Stack>
       <StatusBar style="auto" />
     </AuthProvider>

@@ -12,6 +12,7 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   login: (email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string, phone: string, role: string) => Promise<void>;
   logout: () => Promise<void>;
   loading: boolean;
 }
@@ -50,6 +51,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem('token', data.token);
     await AsyncStorage.setItem('user', JSON.stringify(data.user));
   };
+    const register = async (name: string, email: string, password: string, phone: string, role: string) => {
+    const response = await fetch('http://192.168.1.75:3000/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password, phone, role }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Erreur lors de l'inscription");
+    setToken(data.token);
+    setUser(data.user);
+    await AsyncStorage.setItem('token', data.token);
+    await AsyncStorage.setItem('user', JSON.stringify(data.user));
+  };
 
   const logout = async () => {
     setToken(null);
@@ -59,7 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, token, login, register, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

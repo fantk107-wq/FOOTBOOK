@@ -1,5 +1,22 @@
 const db = require('../db/database');
 
+// GET /api/terrains/admin/all (Admin uniquement)
+// Renvoie TOUS les terrains, peu importe leur statut
+exports.getAllTerrainsForAdmin = (req, res) => {
+  try {
+    const terrains = db.prepare(`
+      SELECT t.*, u.name as owner_name, u.phone as owner_phone
+      FROM terrains t
+      JOIN users u ON t.owner_id = u.id
+      ORDER BY t.created_at DESC
+    `).all();
+    res.json(terrains);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Erreur lors de la récupération des terrains.' });
+  }
+};
+
 // GET /api/terrains (public : liste les terrains approuvés)
 exports.getAllTerrains = (req, res) => {
   try {
@@ -118,5 +135,42 @@ exports.deleteTerrain = (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Erreur lors de la suppression.' });
+  }
+};
+
+// PATCH /api/terrains/:id/status (Admin uniquement)
+// Permet à l'admin de valider (approved) ou désactiver (disabled) un terrain
+exports.updateTerrainStatus = (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    if (!['approved', 'disabled', 'pending'].includes(status)) {
+      return res.status(400).json({ error: 'Statut invalide.' });
+    }
+
+    const terrain = db.prepare('SELECT * FROM terrains WHERE id = ?').get(id);
+    if (!terrain) return res.status(404).json({ error: 'Terrain non trouvé.' });
+
+    db.prepare('UPDATE terrains SET status = ? WHERE id = ?').run(status, id);
+
+    res.json({ message: `Terrain ${status === 'approved' ? 'validé' : 'désactivé'} avec succès.` });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+};
+
+// GET /api/terrains/owner/my (Owner uniquement)
+// Renvoie tous les terrains du propriétaire connecté
+exports.getMyTerrains = (req, res) => {
+  try {
+    const terrains = db.prepare(`
+      SELECT * FROM terrains WHERE owner_id = ? ORDER BY created_at DESC
+    `).all(req.user.id);
+    res.json(terrains);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Erreur serveur.' });
   }
 };

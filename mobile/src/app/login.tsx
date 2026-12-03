@@ -58,6 +58,9 @@ export default function LoginScreen() {
           <Text style={styles.buttonText}>Se connecter</Text>
         )}
       </TouchableOpacity>
+      <TouchableOpacity onPress={() => router.push('/register')} style={styles.linkContainer}>
+          <Text style={styles.linkText}>Pas encore de compte ? S'inscrire</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -84,4 +87,6 @@ const styles = StyleSheet.create({
   },
   buttonText: { color: '#FFF', fontSize: 16, fontWeight: 'bold' },
   errorText: { color: '#D32F2F', textAlign: 'center', marginBottom: 12 },
+  linkContainer: { marginTop: 16, alignItems: 'center' },
+  linkText: { color: '#1976D2', fontSize: 14 },
 });

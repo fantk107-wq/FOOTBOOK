@@ -91,6 +91,16 @@ export default function HomeScreen() {
         </TouchableOpacity>
       )}
 
+      {/* --- BOUTON ESPACE ADMIN (visible si role === 'admin') --- */}
+      {user?.role === 'admin' && (
+        <TouchableOpacity
+          style={styles.adminBtn}
+          onPress={() => router.push('/admin-terrains')}
+        >
+          <Text style={styles.myReservationsText}>🛡️ Espace Admin</Text>
+        </TouchableOpacity>
+      )}
+
       <Text style={styles.title}>⚽ FOOTBOOK</Text>
       <Text style={styles.subtitle}>Terrains disponibles</Text>
 
@@ -168,6 +178,13 @@ const styles = StyleSheet.create({
   },
   ownerReservationsBtn: {
     backgroundColor: '#F57C00',
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 16,
+    alignItems: 'center',
+  },
+  adminBtn: {
+    backgroundColor: '#6A1B9A',
     padding: 12,
     borderRadius: 8,
     marginBottom: 16,

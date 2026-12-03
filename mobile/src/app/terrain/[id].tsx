@@ -1,8 +1,9 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { fetchData, API_URL } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
-import { API_URL, fetchData } from '../../services/api';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 interface Terrain {
   id: number;
@@ -23,13 +24,28 @@ interface Slot {
 export default function TerrainDetailScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
-  const { user, token } = useAuth(); // Récupération de l'utilisateur et du token
-  
+  const { user, token } = useAuth();
+
   const [terrain, setTerrain] = useState<Terrain | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
-  const [date, setDate] = useState('2026-11-23'); // Date par défaut pour les tests
+  const [date, setDate] = useState(new Date());
+  const [showPicker, setShowPicker] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // Formate la date en YYYY-MM-DD pour l'API
+  const formatDate = (d: Date) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  // Formate la date pour l'affichage (ex: "Lundi 23 novembre 2026")
+  const formatDisplayDate = (d: Date) => {
+    const options: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+    return d.toLocaleDateString('fr-FR', options);
+  };
 
   useEffect(() => {
     loadTerrain();
@@ -52,14 +68,14 @@ export default function TerrainDetailScreen() {
 
   const loadSlots = async () => {
     try {
-      const data = await fetchData(`/api/terrains/${id}/slots?date=${date}`);
+      const dateStr = formatDate(date);
+      const data = await fetchData(`/api/terrains/${id}/slots?date=${dateStr}`);
       setSlots(data.slots || []);
     } catch (err) {
       setSlots([]);
     }
   };
 
-  // Fonction pour réserver un créneau
   const reserver = async (start_time: string) => {
     if (!token) {
       router.push('/login');
@@ -74,17 +90,23 @@ export default function TerrainDetailScreen() {
         },
         body: JSON.stringify({
           terrain_id: Number(id),
-          date: date,
+          date: formatDate(date),
           start_time: start_time,
         }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Erreur lors de la réservation.');
-      
       alert('Réservation envoyée ! En attente de confirmation.');
-      loadSlots(); // Rafraîchir la liste pour voir le créneau devenir indisponible
+      loadSlots();
     } catch (err: any) {
       alert(err.message || 'Erreur lors de la réservation.');
+    }
+  };
+
+  const onChangeDate = (event: any, selectedDate?: Date) => {
+    setShowPicker(Platform.OS === 'ios'); // iOS garde le picker ouvert
+    if (selectedDate) {
+      setDate(selectedDate);
     }
   };
 
@@ -113,7 +135,22 @@ export default function TerrainDetailScreen() {
       <Text style={styles.description}>{terrain.description}</Text>
       <Text style={styles.owner}>Propriétaire : {terrain.owner_name}</Text>
 
-      <Text style={styles.sectionTitle}>Créneaux pour le {date}</Text>
+      <Text style={styles.sectionTitle}>Choisir une date</Text>
+      <TouchableOpacity style={styles.dateButton} onPress={() => setShowPicker(true)}>
+        <Text style={styles.dateButtonText}>📅 {formatDisplayDate(date)}</Text>
+      </TouchableOpacity>
+
+      {showPicker && (
+        <DateTimePicker
+          value={date}
+          mode="date"
+          display="default"
+          onChange={onChangeDate}
+          minimumDate={new Date()} // Empêche de choisir une date passée
+        />
+      )}
+
+      <Text style={styles.sectionTitle}>Créneaux disponibles</Text>
 
       <FlatList
         data={slots}
@@ -121,13 +158,8 @@ export default function TerrainDetailScreen() {
         renderItem={({ item }) => (
           <View style={[styles.slot, !item.available && styles.slotDisabled]}>
             <Text style={styles.slotTime}>{item.start_time} - {item.end_time}</Text>
-            
-            {/* Bouton Réserver ou texte Indisponible */}
             {item.available ? (
-              <TouchableOpacity 
-                onPress={() => reserver(item.start_time)} 
-                style={styles.reserveBtn}
-              >
+              <TouchableOpacity onPress={() => reserver(item.start_time)} style={styles.reserveBtn}>
                 <Text style={styles.reserveBtnText}>Réserver</Text>
               </TouchableOpacity>
             ) : (
@@ -150,7 +182,15 @@ const styles = StyleSheet.create({
   price: { fontSize: 20, fontWeight: 'bold', color: '#2E7D32', marginVertical: 12 },
   description: { fontSize: 14, color: '#666', fontStyle: 'italic', marginBottom: 12 },
   owner: { fontSize: 14, color: '#333', marginBottom: 20 },
-  sectionTitle: { fontSize: 18, fontWeight: 'bold', color: '#333', marginBottom: 12 },
+  sectionTitle: { fontSize: 18, fontWeight: 'bold', color: '#333', marginTop: 16, marginBottom: 12 },
+  dateButton: {
+    backgroundColor: '#1976D2',
+    padding: 14,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  dateButtonText: { color: '#FFF', fontWeight: 'bold', fontSize: 15 },
   slot: {
     backgroundColor: '#FFFFFF',
     borderRadius: 8,

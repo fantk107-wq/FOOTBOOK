@@ -89,6 +89,12 @@ export default function OwnerReservationsScreen() {
       >
         <Text style={styles.addTerrainText}>➕ Ajouter un terrain</Text>
       </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.myTerrainsBtn}
+        onPress={() => router.push('/my-terrains')}
+      >
+        <Text style={styles.myTerrainsText}>🏟️ Voir mes terrains</Text>
+      </TouchableOpacity>
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -163,4 +169,16 @@ const styles = StyleSheet.create({
   rejectBtn: { backgroundColor: '#D32F2F' },
   actionText: { color: '#FFF', fontWeight: 'bold', fontSize: 13 },
   emptyText: { textAlign: 'center', color: '#999', marginTop: 40 },
+  myTerrainsBtn: {
+  backgroundColor: '#1976D2',
+  padding: 14,
+  borderRadius: 8,
+  marginBottom: 16,
+  alignItems: 'center',
+  },
+  myTerrainsText: {
+  color: '#FFF',
+  fontWeight: 'bold',
+  fontSize: 14,
+  },
 });
