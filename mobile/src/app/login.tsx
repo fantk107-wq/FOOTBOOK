@@ -1,7 +1,10 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
+import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
+import { theme } from '../theme';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -20,7 +23,7 @@ export default function LoginScreen() {
       setLoading(true);
       setError('');
       await login(email, password);
-      router.replace('/'); // Retour à l'accueil après connexion
+      router.replace('/');
     } catch (err: any) {
       setError(err.message || 'Erreur de connexion.');
     } finally {
@@ -30,63 +33,76 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>⚽ FOOTBOOK</Text>
-      <Text style={styles.subtitle}>Connexion</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>FOOTBOOK</Text>
+        <Text style={styles.subtitle}>Connectez-vous à votre compte</Text>
+      </View>
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-      <TextInput
-        style={styles.input}
-        placeholder="Email"
+      <Input
+        label="Adresse Email"
+        placeholder="exemple@email.com"
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
         autoCapitalize="none"
+        iconName="mail-outline"
       />
-      <TextInput
-        style={styles.input}
-        placeholder="Mot de passe"
+
+      <Input
+        label="Mot de passe"
+        placeholder="Votre mot de passe"
         value={password}
         onChangeText={setPassword}
         secureTextEntry
+        iconName="lock-closed-outline"
       />
 
-      <TouchableOpacity style={styles.button} onPress={handleLogin} disabled={loading}>
-        {loading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={styles.buttonText}>Se connecter</Text>
-        )}
-      </TouchableOpacity>
-      <TouchableOpacity onPress={() => router.push('/register')} style={styles.linkContainer}>
-          <Text style={styles.linkText}>Pas encore de compte ? S'inscrire</Text>
-      </TouchableOpacity>
+      <Button 
+        title="Se connecter" 
+        onPress={handleLogin} 
+        loading={loading} 
+        iconName="log-in-outline"
+        style={{ marginTop: 16 }}
+      />
+
+      <Button 
+        title="Créer un compte" 
+        variant="outline"
+        onPress={() => router.push('/register')} 
+        style={{ marginTop: 12 }}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#F5F5F5' },
-  title: { fontSize: 32, fontWeight: 'bold', color: '#2E7D32', textAlign: 'center', marginBottom: 8 },
-  subtitle: { fontSize: 20, color: '#333', textAlign: 'center', marginBottom: 24 },
-  input: {
-    backgroundColor: '#FFF',
-    borderRadius: 8,
-    padding: 14,
-    fontSize: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#DDD',
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+    padding: 24,
+    justifyContent: 'center',
   },
-  button: {
-    backgroundColor: '#2E7D32',
-    padding: 16,
-    borderRadius: 8,
+  header: {
     alignItems: 'center',
-    marginTop: 8,
+    marginBottom: 40,
   },
-  buttonText: { color: '#FFF', fontSize: 16, fontWeight: 'bold' },
-  errorText: { color: '#D32F2F', textAlign: 'center', marginBottom: 12 },
-  linkContainer: { marginTop: 16, alignItems: 'center' },
-  linkText: { color: '#1976D2', fontSize: 14 },
+  title: {
+    fontSize: 36,
+    fontWeight: '900',
+    color: theme.colors.primary,
+    letterSpacing: 1,
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: theme.colors.textMuted,
+  },
+  errorText: {
+    color: theme.colors.danger,
+    textAlign: 'center',
+    marginBottom: 16,
+    fontSize: 14,
+  },
 });

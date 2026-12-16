@@ -21,3 +21,5 @@ Thumbs.db
 .expo/
 dist/
 build/
+
+backend/uploads/

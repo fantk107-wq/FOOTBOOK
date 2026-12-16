@@ -1,8 +1,22 @@
-import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+  Platform,
+} from 'react-native';
+import { useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
 import { API_URL } from '../services/api';
+import { theme } from '../theme';
+import { Header } from '../components/ui/Header';
+import { Card } from '../components/ui/Card';
+import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
+import { Ionicons } from '@expo/vector-icons';
 
 interface Reservation {
   id: number;
@@ -12,21 +26,15 @@ interface Reservation {
   date: string;
   start_time: string;
   end_time: string;
-  status: string;
+  status: 'pending' | 'confirmed' | 'rejected' | 'cancelled' | 'completed';
 }
-
-const statusLabels: Record<string, string> = {
-  pending: 'En attente',
-  confirmed: 'Confirmée',
-  rejected: 'Refusée',
-  cancelled: 'Annulée',
-  expired: 'Expirée',
-  completed: 'Terminée',
-};
 
 export default function OwnerReservationsScreen() {
   const { user, token } = useAuth();
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const isDesktop = Platform.OS === 'web' && width >= 768;
+
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -43,11 +51,12 @@ export default function OwnerReservationsScreen() {
     try {
       setLoading(true);
       const response = await fetch(`${API_URL}/api/reservations/owner`, {
-        headers: { 'Authorization': `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}` },
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
+      if (!response.ok) throw new Error(data.error || 'Erreur de chargement');
       setReservations(data);
+      setError('');
     } catch (err: any) {
       setError(err.message || 'Erreur de chargement.');
     } finally {
@@ -59,12 +68,12 @@ export default function OwnerReservationsScreen() {
     try {
       const response = await fetch(`${API_URL}/api/reservations/${id}/${action}`, {
         method: 'PATCH',
-        headers: { 'Authorization': `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}` },
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       alert(data.message);
-      loadReservations(); // Recharger la liste
+      loadReservations();
     } catch (err: any) {
       alert(err.message);
     }
@@ -73,112 +82,167 @@ export default function OwnerReservationsScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#2E7D32" />
+        <ActivityIndicator size="large" color={theme.colors.primary} />
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Espace Propriétaire</Text>
-      
-      {/* --- BOUTON AJOUTER UN TERRAIN --- */}
-      <TouchableOpacity
-        style={styles.addTerrainBtn}
-        onPress={() => router.push('/add-terrain')}
-      >
-        <Text style={styles.addTerrainText}>➕ Ajouter un terrain</Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={styles.myTerrainsBtn}
-        onPress={() => router.push('/my-terrains')}
-      >
-        <Text style={styles.myTerrainsText}>🏟️ Voir mes terrains</Text>
-      </TouchableOpacity>
+      <View style={[styles.contentWrapper, isDesktop && styles.contentWrapperDesktop]}>
+        <Header title="Demandes reçues" showBackButton={false} />
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-      <FlatList
-        data={reservations}
-        keyExtractor={(item) => item.id.toString()}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{item.terrain_name}</Text>
-            <Text style={styles.cardInfo}>👤 {item.client_name} ({item.client_phone})</Text>
-            <Text style={styles.cardInfo}>📅 {item.date} · {item.start_time} - {item.end_time}</Text>
-            <Text style={styles.cardStatus}>Statut : {statusLabels[item.status] || item.status}</Text>
-
-            {item.status === 'pending' && (
-              <View style={styles.actions}>
-                <TouchableOpacity 
-                  style={[styles.actionBtn, styles.confirmBtn]} 
-                  onPress={() => updateStatus(item.id, 'confirm')}
-                >
-                  <Text style={styles.actionText}>✅ Confirmer</Text>
-                </TouchableOpacity>
-                <TouchableOpacity 
-                  style={[styles.actionBtn, styles.rejectBtn]} 
-                  onPress={() => updateStatus(item.id, 'reject')}
-                >
-                  <Text style={styles.actionText}>❌ Refuser</Text>
-                </TouchableOpacity>
+        <FlatList
+          data={reservations}
+          keyExtractor={(item) => item.id.toString()}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 40 }}
+          renderItem={({ item }) => (
+            <Card style={styles.card}>
+              <View style={styles.cardHeader}>
+                <Text style={styles.terrainName} numberOfLines={1}>
+                  {item.terrain_name}
+                </Text>
+                <Badge status={item.status} />
               </View>
-            )}
-          </View>
-        )}
-        ListEmptyComponent={<Text style={styles.emptyText}>Aucune réservation pour le moment.</Text>}
-      />
+
+              <View style={styles.infoBlock}>
+                <View style={styles.infoRow}>
+                  <Ionicons name="person-outline" size={16} color={theme.colors.textMuted} />
+                  <Text style={styles.infoText}>{item.client_name}</Text>
+                </View>
+
+                <View style={styles.infoRow}>
+                  <Ionicons name="call-outline" size={16} color={theme.colors.textMuted} />
+                  <Text style={styles.infoText}>{item.client_phone}</Text>
+                </View>
+
+                <View style={styles.infoRow}>
+                  <Ionicons name="calendar-outline" size={16} color={theme.colors.textMuted} />
+                  <Text style={styles.infoText}>{item.date}</Text>
+                </View>
+
+                <View style={styles.infoRow}>
+                  <Ionicons name="time-outline" size={16} color={theme.colors.textMuted} />
+                  <Text style={styles.infoText}>
+                    {item.start_time} - {item.end_time}
+                  </Text>
+                </View>
+              </View>
+
+              {item.status === 'pending' && (
+                <View style={styles.actions}>
+                  <Button
+                    title="Confirmer"
+                    variant="secondary"
+                    iconName="checkmark-circle-outline"
+                    onPress={() => updateStatus(item.id, 'confirm')}
+                    style={styles.actionBtn}
+                  />
+                  <Button
+                    title="Refuser"
+                    variant="danger"
+                    iconName="close-circle-outline"
+                    onPress={() => updateStatus(item.id, 'reject')}
+                    style={styles.actionBtn}
+                  />
+                </View>
+              )}
+            </Card>
+          )}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Ionicons name="calendar-clear-outline" size={48} color={theme.colors.textLight} />
+              <Text style={styles.emptyText}>
+                Aucune demande de réservation pour le moment.
+              </Text>
+            </View>
+          }
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F5F5F5', paddingTop: 60, paddingHorizontal: 16 },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F5F5F5' },
-  title: { fontSize: 26, fontWeight: 'bold', color: '#2E7D32', marginBottom: 20 },
-  addTerrainBtn: {
-    backgroundColor: '#2E7D32',
-    padding: 14,
-    borderRadius: 8,
-    marginBottom: 16,
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
     alignItems: 'center',
   },
-  addTerrainText: {
-    color: '#FFF',
-    fontWeight: 'bold',
-    fontSize: 15,
+  contentWrapper: {
+    flex: 1,
+    width: '100%',
+    paddingTop: 40,
+    paddingHorizontal: theme.spacing.md,
   },
-  errorText: { color: '#D32F2F', marginBottom: 12 },
+  contentWrapperDesktop: {
+    maxWidth: 800,
+    paddingTop: theme.spacing.lg,
+  },
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: theme.colors.background,
+  },
+  errorText: {
+    color: theme.colors.danger,
+    marginBottom: theme.spacing.md,
+  },
   card: {
-    backgroundColor: '#FFF',
-    borderRadius: 10,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 2,
+    padding: theme.spacing.lg,
+    marginBottom: theme.spacing.md,
   },
-  cardTitle: { fontSize: 17, fontWeight: 'bold', color: '#333', marginBottom: 6 },
-  cardInfo: { fontSize: 14, color: '#555', marginBottom: 2 },
-  cardStatus: { marginTop: 8, fontWeight: 'bold', color: '#333' },
-  actions: { flexDirection: 'row', marginTop: 12, gap: 8 },
-  actionBtn: { flex: 1, padding: 10, borderRadius: 6, alignItems: 'center' },
-  confirmBtn: { backgroundColor: '#2E7D32' },
-  rejectBtn: { backgroundColor: '#D32F2F' },
-  actionText: { color: '#FFF', fontWeight: 'bold', fontSize: 13 },
-  emptyText: { textAlign: 'center', color: '#999', marginTop: 40 },
-  myTerrainsBtn: {
-  backgroundColor: '#1976D2',
-  padding: 14,
-  borderRadius: 8,
-  marginBottom: 16,
-  alignItems: 'center',
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
   },
-  myTerrainsText: {
-  color: '#FFF',
-  fontWeight: 'bold',
-  fontSize: 14,
+  terrainName: {
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: theme.colors.text,
+    flex: 1,
+    marginRight: 8,
+  },
+  infoBlock: {
+    gap: theme.spacing.xs,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: theme.spacing.xs,
+  },
+  infoText: {
+    fontSize: 14,
+    color: theme.colors.textMuted,
+    marginLeft: 8,
+    fontWeight: '500',
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.md,
+  },
+  actionBtn: {
+    flex: 1,
+    paddingVertical: 10,
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    marginTop: 60,
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: theme.colors.textMuted,
+    marginTop: theme.spacing.md,
+    fontSize: 16,
   },
 });

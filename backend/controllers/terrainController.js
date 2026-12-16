@@ -1,7 +1,12 @@
 const db = require('../db/database');
 
+// Fonction utilitaire pour ajouter les images à un terrain
+function addImagesToTerrain(terrain) {
+  const images = db.prepare('SELECT image_url FROM terrain_images WHERE terrain_id = ?').all(terrain.id);
+  return { ...terrain, images: images.map(img => img.image_url) };
+}
+
 // GET /api/terrains/admin/all (Admin uniquement)
-// Renvoie TOUS les terrains, peu importe leur statut
 exports.getAllTerrainsForAdmin = (req, res) => {
   try {
     const terrains = db.prepare(`
@@ -10,7 +15,10 @@ exports.getAllTerrainsForAdmin = (req, res) => {
       JOIN users u ON t.owner_id = u.id
       ORDER BY t.created_at DESC
     `).all();
-    res.json(terrains);
+    
+    // Ajouter les images à chaque terrain
+    const terrainsWithImages = terrains.map(addImagesToTerrain);
+    res.json(terrainsWithImages);
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Erreur lors de la récupération des terrains.' });
@@ -26,7 +34,10 @@ exports.getAllTerrains = (req, res) => {
       JOIN users u ON t.owner_id = u.id
       WHERE t.status = 'approved'
     `).all();
-    res.json(terrains);
+    
+    // Ajouter les images à chaque terrain
+    const terrainsWithImages = terrains.map(addImagesToTerrain);
+    res.json(terrainsWithImages);
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Erreur lors de la récupération des terrains.' });
@@ -58,25 +69,50 @@ exports.getTerrainById = (req, res) => {
   }
 };
 
+// GET /api/terrains/owner/my (Owner uniquement)
+exports.getMyTerrains = (req, res) => {
+  try {
+    const terrains = db.prepare(`
+      SELECT * FROM terrains WHERE owner_id = ? ORDER BY created_at DESC
+    `).all(req.user.id);
+    
+    // Ajouter les images
+    const terrainsWithImages = terrains.map(addImagesToTerrain);
+    res.json(terrainsWithImages);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Erreur serveur.' });
+  }
+};
+
 // POST /api/terrains (protégé : owner uniquement)
 exports.createTerrain = (req, res) => {
   try {
     const { name, description, location, type, price_per_slot } = req.body;
+    const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
 
     if (!name || !location || !type || !price_per_slot) {
       return res.status(400).json({ error: 'Nom, localisation, type et prix sont requis.' });
     }
 
-    // Un owner crée un terrain en statut 'pending' (en attente de validation admin)
     const result = db.prepare(`
       INSERT INTO terrains (owner_id, name, description, location, type, price_per_slot, status)
       VALUES (?, ?, ?, ?, ?, ?, 'pending')
     `).run(req.user.id, name, description || '', location, type, price_per_slot);
 
-    const newTerrain = db.prepare('SELECT * FROM terrains WHERE id = ?').get(result.lastInsertRowid);
+    const newTerrainId = result.lastInsertRowid;
+
+    if (imageUrl) {
+      db.prepare(`
+        INSERT INTO terrain_images (terrain_id, image_url)
+        VALUES (?, ?)
+      `).run(newTerrainId, imageUrl);
+    }
+
+    const newTerrain = db.prepare('SELECT * FROM terrains WHERE id = ?').get(newTerrainId);
 
     res.status(201).json({
-      message: 'Terrain créé avec succès. En attente de validation par l\'administrateur.',
+      message: 'Terrain créé avec succès. En attente de validation.',
       terrain: newTerrain
     });
   } catch (error) {
@@ -91,7 +127,6 @@ exports.updateTerrain = (req, res) => {
     const { id } = req.params;
     const { name, description, location, type, price_per_slot } = req.body;
 
-    // Vérifier que le terrain existe et appartient à l'utilisateur
     const terrain = db.prepare('SELECT * FROM terrains WHERE id = ?').get(id);
     if (!terrain) {
       return res.status(404).json({ error: 'Terrain non trouvé.' });
@@ -128,7 +163,6 @@ exports.deleteTerrain = (req, res) => {
       return res.status(403).json({ error: 'Vous ne pouvez supprimer que vos propres terrains.' });
     }
 
-    // Suppression logique (on ne supprime pas la ligne, on la désactive)
     db.prepare(`UPDATE terrains SET status = 'disabled' WHERE id = ?`).run(id);
 
     res.json({ message: 'Terrain désactivé avec succès.' });
@@ -139,7 +173,6 @@ exports.deleteTerrain = (req, res) => {
 };
 
 // PATCH /api/terrains/:id/status (Admin uniquement)
-// Permet à l'admin de valider (approved) ou désactiver (disabled) un terrain
 exports.updateTerrainStatus = (req, res) => {
   try {
     const { id } = req.params;
@@ -155,20 +188,6 @@ exports.updateTerrainStatus = (req, res) => {
     db.prepare('UPDATE terrains SET status = ? WHERE id = ?').run(status, id);
 
     res.json({ message: `Terrain ${status === 'approved' ? 'validé' : 'désactivé'} avec succès.` });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Erreur serveur.' });
-  }
-};
-
-// GET /api/terrains/owner/my (Owner uniquement)
-// Renvoie tous les terrains du propriétaire connecté
-exports.getMyTerrains = (req, res) => {
-  try {
-    const terrains = db.prepare(`
-      SELECT * FROM terrains WHERE owner_id = ? ORDER BY created_at DESC
-    `).all(req.user.id);
-    res.json(terrains);
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Erreur serveur.' });

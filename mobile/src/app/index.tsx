@@ -1,8 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View, Image, TextInput } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
-import { fetchData } from '../services/api';
+import { fetchData, API_URL } from '../services/api';
+import { theme } from '../theme';
+import { Card } from '../components/ui/Card';
 
 interface Terrain {
   id: number;
@@ -10,11 +12,12 @@ interface Terrain {
   location: string;
   type: string;
   price_per_slot: number;
+  images?: string[];
 }
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [terrains, setTerrains] = useState<Terrain[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -30,7 +33,7 @@ export default function HomeScreen() {
       setTerrains(data);
       setError('');
     } catch (err) {
-      setError('Impossible de charger les terrains. Vérifie la connexion.');
+      setError('Impossible de charger les terrains.');
     } finally {
       setLoading(false);
     }
@@ -39,86 +42,58 @@ export default function HomeScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#2E7D32" />
-        <Text style={styles.loadingText}>Chargement des terrains...</Text>
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={styles.centered}>
-        <Text style={styles.errorText}>{error}</Text>
+        <ActivityIndicator size="large" color={theme.colors.primary} />
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      {/* --- BARRE D'AUTHENTIFICATION --- */}
-      <View style={styles.authBar}>
-        {user ? (
-          <>
-            <Text style={styles.authText}>Connecté : {user.name}</Text>
-            <TouchableOpacity onPress={logout}>
-              <Text style={styles.authButton}>Déconnexion</Text>
-            </TouchableOpacity>
-          </>
-        ) : (
-          <TouchableOpacity onPress={() => router.push('/login')}>
-            <Text style={styles.authButton}>Se connecter</Text>
-          </TouchableOpacity>
-        )}
+      <View style={styles.header}>
+        <Text style={styles.greeting}>Bienvenue {user ? `, ${user.name}` : ''}</Text>
+        <Text style={styles.title}>Trouvez votre terrain</Text>
       </View>
 
-      {/* --- BOUTON MES RÉSERVATIONS (visible si connecté) --- */}
-      {user && (
-        <TouchableOpacity
-          style={styles.myReservationsBtn}
-          onPress={() => router.push('/mes-reservations')}
-        >
-          <Text style={styles.myReservationsText}>📋 Voir mes réservations</Text>
-        </TouchableOpacity>
-      )}
+      <View style={styles.searchContainer}>
+        <TextInput 
+          style={styles.searchInput} 
+          placeholder="Rechercher un terrain, une ville..." 
+          placeholderTextColor={theme.colors.textMuted}
+          editable={false}
+        />
+      </View>
 
-      {/* --- BOUTON ESPACE PROPRIÉTAIRE (visible si role === 'owner') --- */}
-      {user?.role === 'owner' && (
-        <TouchableOpacity
-          style={styles.ownerReservationsBtn}
-          onPress={() => router.push('/owner-reservations')}
-        >
-          <Text style={styles.myReservationsText}>🏟️ Gérer mes terrains</Text>
-        </TouchableOpacity>
-      )}
-
-      {/* --- BOUTON ESPACE ADMIN (visible si role === 'admin') --- */}
-      {user?.role === 'admin' && (
-        <TouchableOpacity
-          style={styles.adminBtn}
-          onPress={() => router.push('/admin-terrains')}
-        >
-          <Text style={styles.myReservationsText}>🛡️ Espace Admin</Text>
-        </TouchableOpacity>
-      )}
-
-      <Text style={styles.title}>⚽ FOOTBOOK</Text>
-      <Text style={styles.subtitle}>Terrains disponibles</Text>
+      <Text style={styles.sectionTitle}>Terrains disponibles</Text>
 
       <FlatList
         data={terrains}
         keyExtractor={(item) => item.id.toString()}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 40 }}
         renderItem={({ item }) => (
           <TouchableOpacity
-            style={styles.card}
             onPress={() => router.push({ pathname: '/terrain/[id]', params: { id: item.id } })}
-            activeOpacity={0.7}
+            activeOpacity={0.9}
           >
-            <Text style={styles.cardTitle}>{item.name}</Text>
-            <Text style={styles.cardLocation}>📍 {item.location}</Text>
-            <Text style={styles.cardType}>🏟️ {item.type}</Text>
-            <Text style={styles.cardPrice}>
-              {item.price_per_slot} Ar / créneau de 2h
-            </Text>
+            <Card padding={0} style={styles.card}>
+              {item.images && item.images.length > 0 ? (
+                <Image source={{ uri: `${API_URL}${item.images[0]}` }} style={styles.cardImage} />
+              ) : (
+                <View style={styles.cardImagePlaceholder}>
+                  <Text style={{ fontSize: 24 }}>🏟️</Text>
+                </View>
+              )}
+              
+              <View style={styles.cardContent}>
+                <Text style={styles.cardTitle} numberOfLines={1}>{item.name}</Text>
+                <Text style={styles.cardLocation} numberOfLines={1}>{item.location}</Text>
+                
+                <View style={styles.cardFooter}>
+                  <Text style={styles.cardType}>{item.type}</Text>
+                  <Text style={styles.cardPrice}>{item.price_per_slot} Ar <Text style={styles.priceUnit}>/ 2h</Text></Text>
+                </View>
+              </View>
+            </Card>
           </TouchableOpacity>
         )}
         ListEmptyComponent={
@@ -132,116 +107,109 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
-    paddingTop: 60,
-    paddingHorizontal: 16,
+    backgroundColor: theme.colors.background,
+    paddingTop: 60, // Sécurité pour l'encoche du téléphone
+    paddingHorizontal: theme.spacing.md,
   },
   centered: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F5F5F5',
+    backgroundColor: theme.colors.background,
   },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 16,
-    color: '#666',
+  header: {
+    marginBottom: theme.spacing.md,
   },
-  errorText: {
-    color: '#D32F2F',
-    fontSize: 16,
-    textAlign: 'center',
-    padding: 20,
-  },
-  authBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-    paddingHorizontal: 4,
-  },
-  authText: {
+  greeting: {
     fontSize: 14,
-    color: '#333',
-  },
-  authButton: {
-    color: '#2E7D32',
-    fontWeight: 'bold',
-    fontSize: 14,
-  },
-  myReservationsBtn: {
-    backgroundColor: '#1976D2',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 16,
-    alignItems: 'center',
-  },
-  ownerReservationsBtn: {
-    backgroundColor: '#F57C00',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 16,
-    alignItems: 'center',
-  },
-  adminBtn: {
-    backgroundColor: '#6A1B9A',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 16,
-    alignItems: 'center',
-  },
-  myReservationsText: {
-    color: '#FFF',
-    fontWeight: 'bold',
-    fontSize: 14,
+    color: theme.colors.textMuted,
+    fontWeight: '500',
+    marginBottom: 4,
   },
   title: {
     fontSize: 28,
-    fontWeight: 'bold',
-    color: '#2E7D32',
-    textAlign: 'center',
+    fontWeight: '900',
+    color: theme.colors.primary,
   },
-  subtitle: {
-    fontSize: 16,
-    color: '#666',
-    textAlign: 'center',
-    marginBottom: 20,
+  searchContainer: {
+    marginBottom: theme.spacing.lg,
   },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+  searchInput: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.md,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    fontSize: 15,
+    color: theme.colors.text,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
   },
-  cardTitle: {
+  sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 4,
+    color: theme.colors.text,
+    marginBottom: theme.spacing.md,
+  },
+  card: {
+    flexDirection: 'row',
+    overflow: 'hidden',
+  },
+  cardImage: {
+    width: 120,
+    height: 120,
+    backgroundColor: theme.colors.border,
+  },
+  cardImagePlaceholder: {
+    width: 120,
+    height: 120,
+    backgroundColor: theme.colors.background,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  cardContent: {
+    flex: 1,
+    padding: theme.spacing.md,
+    justifyContent: 'space-between',
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: theme.colors.text,
   },
   cardLocation: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 2,
+    fontSize: 13,
+    color: theme.colors.textMuted,
+    marginTop: 2,
+  },
+  cardFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 8,
   },
   cardType: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 8,
+    fontSize: 12,
+    fontWeight: '600',
+    color: theme.colors.secondary,
+    backgroundColor: theme.colors.secondaryLight,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: theme.radius.sm,
   },
   cardPrice: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#2E7D32',
+    color: theme.colors.primary,
+  },
+  priceUnit: {
+    fontSize: 12,
+    color: theme.colors.textMuted,
+    fontWeight: 'normal',
   },
   emptyText: {
     textAlign: 'center',
-    color: '#999',
+    color: theme.colors.textMuted,
     marginTop: 40,
+    fontStyle: 'italic',
   },
 });

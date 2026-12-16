@@ -10,6 +10,14 @@ const app = express();
 app.use(cors()); // Autorise les requêtes depuis d'autres origines (mobile, navigateur)
 app.use(express.json()); // Permet de lire le corps des requêtes au format JSON
 
+const path = require('path');
+
+// Rendre le dossier uploads accessible publiquement
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+const statsRoutes = require('./routes/statsRoutes');
+app.use('/api/stats', statsRoutes);
+
 // 4. Définition du port d'écoute
 const PORT = process.env.PORT || 3000;
 
@@ -27,6 +35,10 @@ app.use('/api/terrains', terrainRoutes);
 
 const reservationRoutes = require('./routes/reservationRoutes');
 app.use('/api/reservations', reservationRoutes);
+
+const userRoutes = require('./routes/userRoutes');
+app.use('/api/users', userRoutes);
+
 // 6. Démarrage du serveur
 app.listen(PORT, () => {
   console.log(`🚀 Serveur FootBook démarré sur http://localhost:${PORT}`);

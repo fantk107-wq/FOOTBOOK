@@ -73,6 +73,9 @@ exports.login = (req, res) => {
     if (!user) {
       return res.status(401).json({ error: 'Email ou mot de passe incorrect.' });
     }
+    if (user.is_active === 0) {
+      return res.status(403).json({ error: 'Ce compte a été désactivé. Contactez l\'administrateur.' });
+    }
 
     // Vérifier le mot de passe
     const passwordMatch = bcrypt.compareSync(password, user.password);

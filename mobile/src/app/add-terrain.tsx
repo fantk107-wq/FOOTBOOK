@@ -1,21 +1,45 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { useAuth } from '../contexts/AuthContext';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions, Platform } from 'react-native';
+import { useRouter } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { API_URL } from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
+import { theme } from '../theme';
+import { Header } from '../components/ui/Header';
+import { Card } from '../components/ui/Card';
+import { Input } from '../components/ui/Input';
+import { Button } from '../components/ui/Button';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function AddTerrainScreen() {
   const { token } = useAuth();
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const isDesktop = Platform.OS === 'web' && width >= 768;
+
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [location, setLocation] = useState('');
   const [type, setType] = useState('5 contre 5');
   const [price, setPrice] = useState('');
+  const [image, setImage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = async () => {
+  const pickImage = async () => {
+    let result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.8,
+    });
+
+    if (!result.canceled) {
+      setImage(result.assets[0].uri);
+    }
+  };
+
+   const handleSubmit = async () => {
     if (!name || !location || !price) {
       setError('Nom, localisation et prix sont obligatoires.');
       return;
@@ -23,26 +47,47 @@ export default function AddTerrainScreen() {
     try {
       setLoading(true);
       setError('');
+
+      const formData = new FormData();
+      formData.append('name', String(name));
+      formData.append('description', String(description));
+      formData.append('location', String(location));
+      formData.append('type', String(type));
+      formData.append('price_per_slot', String(price));
+
+      if (image) {
+        const filename = image.split('/').pop()?.split('?')[0] || `photo_${Date.now()}.jpg`;
+        const match = /\.(\w+)$/.exec(filename);
+        const fileType = match ? `image/${match[1].toLowerCase()}` : 'image/jpeg';
+        
+        formData.append('image', {
+          uri: image,
+          name: filename,
+          type: fileType,
+        } as any);
+      }
+
       const response = await fetch(`${API_URL}/api/terrains`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          name,
-          description,
-          location,
-          type,
-          price_per_slot: Number(price),
-        }),
+        body: formData,
       });
+
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Erreur lors de la création.');
       
-      alert('Terrain créé avec succès ! Il est en attente de validation par l\'administrateur.');
-      router.back();
+      alert('Terrain créé avec succès ! En attente de validation.');
+      
+      // Redirection sécurisée
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/my-terrains'); // Ou '/owner-dashboard'
+      }
     } catch (err: any) {
+      console.error(err);
       setError(err.message || 'Erreur lors de la création.');
     } finally {
       setLoading(false);
@@ -50,73 +95,167 @@ export default function AddTerrainScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>➕ Nouveau terrain</Text>
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+    <View style={styles.container}>
+      <View style={[styles.contentWrapper, isDesktop && styles.contentWrapperDesktop]}>
+        <Header title="Nouveau terrain" showBackButton={true} />
 
-      <Text style={styles.label}>Nom du terrain *</Text>
-      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Ex: Terrain Itaosy Elite" />
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+          <Card>
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-      <Text style={styles.label}>Localisation *</Text>
-      <TextInput style={styles.input} value={location} onChangeText={setLocation} placeholder="Ex: Itaosy, Antananarivo" />
+            <Input
+              label="Nom du terrain *"
+              value={name}
+              onChangeText={setName}
+              placeholder="Ex: Terrain Itaosy Elite"
+              iconName="football-outline"
+            />
 
-      <Text style={styles.label}>Type de terrain *</Text>
-      <View style={styles.typeContainer}>
-        {['5 contre 5', '7 contre 7', '11 contre 11'].map((t) => (
-          <TouchableOpacity
-            key={t}
-            style={[styles.typeButton, type === t && styles.typeButtonActive]}
-            onPress={() => setType(t)}
-          >
-            <Text style={[styles.typeText, type === t && styles.typeTextActive]}>{t}</Text>
-          </TouchableOpacity>
-        ))}
+            <Input
+              label="Localisation *"
+              value={location}
+              onChangeText={setLocation}
+              placeholder="Ex: Itaosy, Antananarivo"
+              iconName="location-outline"
+            />
+
+            <Text style={styles.label}>Type de terrain *</Text>
+            <View style={styles.typeContainer}>
+              {['5 contre 5', '7 contre 7', '11 contre 11'].map((t) => (
+                <TouchableOpacity
+                  key={t}
+                  style={[styles.typeButton, type === t && styles.typeButtonActive]}
+                  onPress={() => setType(t)}
+                >
+                  <Text style={[styles.typeText, type === t && styles.typeTextActive]}>{t}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Input
+              label="Prix par créneau de 2h (Ar) *"
+              value={price}
+              onChangeText={setPrice}
+              placeholder="Ex: 60000"
+              keyboardType="numeric"
+              iconName="cash-outline"
+            />
+
+            <Input
+              label="Description"
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Description du terrain..."
+              multiline
+              style={{ height: 90, textAlignVertical: 'top' }}
+            />
+
+            <Text style={styles.label}>Photo du terrain</Text>
+            <TouchableOpacity style={styles.imagePickerBtn} onPress={pickImage}>
+              <Ionicons name="camera-outline" size={22} color={theme.colors.primary} />
+              <Text style={styles.imagePickerText}>
+                {image ? 'Changer la photo' : 'Choisir une photo'}
+              </Text>
+            </TouchableOpacity>
+
+            {image && (
+              <Image source={{ uri: image }} style={styles.previewImage} />
+            )}
+
+            <Button
+              title="Créer le terrain"
+              iconName="checkmark-circle-outline"
+              onPress={handleSubmit}
+              loading={loading}
+              style={{ marginTop: theme.spacing.lg }}
+            />
+          </Card>
+        </ScrollView>
       </View>
-
-      <Text style={styles.label}>Prix par créneau de 2h (Ar) *</Text>
-      <TextInput
-        style={styles.input}
-        value={price}
-        onChangeText={setPrice}
-        placeholder="Ex: 60000"
-        keyboardType="numeric"
-      />
-
-      <Text style={styles.label}>Description</Text>
-      <TextInput
-        style={[styles.input, styles.textArea]}
-        value={description}
-        onChangeText={setDescription}
-        placeholder="Description du terrain..."
-        multiline
-      />
-
-      <TouchableOpacity style={styles.button} onPress={handleSubmit} disabled={loading}>
-        {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.buttonText}>Créer le terrain</Text>}
-      </TouchableOpacity>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20, paddingTop: 40, backgroundColor: '#F5F5F5', flexGrow: 1 },
-  title: { fontSize: 24, fontWeight: 'bold', color: '#2E7D32', marginBottom: 20, textAlign: 'center' },
-  errorText: { color: '#D32F2F', marginBottom: 12, textAlign: 'center' },
-  label: { fontSize: 14, fontWeight: 'bold', color: '#333', marginBottom: 6, marginTop: 12 },
-  input: {
-    backgroundColor: '#FFF',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    borderWidth: 1,
-    borderColor: '#DDD',
+  container: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+    alignItems: 'center',
   },
-  textArea: { height: 100, textAlignVertical: 'top' },
-  typeContainer: { flexDirection: 'row', gap: 8, marginTop: 4 },
-  typeButton: { flex: 1, padding: 10, borderRadius: 6, backgroundColor: '#FFF', borderWidth: 1, borderColor: '#DDD', alignItems: 'center' },
-  typeButtonActive: { backgroundColor: '#2E7D32', borderColor: '#2E7D32' },
-  typeText: { color: '#333', fontWeight: 'bold' },
-  typeTextActive: { color: '#FFF' },
-  button: { backgroundColor: '#2E7D32', padding: 16, borderRadius: 8, alignItems: 'center', marginTop: 24 },
-  buttonText: { color: '#FFF', fontSize: 16, fontWeight: 'bold' },
+  contentWrapper: {
+    flex: 1,
+    width: '100%',
+    paddingTop: 40,
+    paddingHorizontal: theme.spacing.md,
+  },
+  contentWrapperDesktop: {
+    maxWidth: 800,
+    paddingTop: theme.spacing.lg,
+  },
+  errorText: {
+    color: theme.colors.danger,
+    backgroundColor: '#FEF2F2',
+    padding: theme.spacing.sm,
+    borderRadius: theme.radius.sm,
+    marginBottom: theme.spacing.md,
+    textAlign: 'center',
+    fontWeight: '500',
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: theme.colors.text,
+    marginBottom: 6,
+    marginTop: theme.spacing.sm,
+  },
+  typeContainer: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: theme.spacing.md,
+  },
+  typeButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    alignItems: 'center',
+  },
+  typeButtonActive: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  typeText: {
+    color: theme.colors.textMuted,
+    fontWeight: '600',
+    fontSize: 13,
+  },
+  typeTextActive: {
+    color: '#FFF',
+  },
+  imagePickerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: theme.colors.background,
+    padding: 14,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderStyle: 'dashed',
+    gap: 8,
+    marginTop: 4,
+  },
+  imagePickerText: {
+    color: theme.colors.primary,
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  previewImage: {
+    width: '100%',
+    height: 200,
+    borderRadius: theme.radius.md,
+    marginTop: theme.spacing.md,
+  },
 });
