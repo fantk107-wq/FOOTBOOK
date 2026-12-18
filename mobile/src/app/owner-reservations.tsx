@@ -2,22 +2,24 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Image,
+  Platform,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
   useWindowDimensions,
-  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import { API_URL } from '../services/api';
 import { theme } from '../theme';
-import { Header } from '../components/ui/Header';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
-import { Ionicons } from '@expo/vector-icons';
-import { useToast } from '../contexts/ToastContext';
+
+const LOGO_ICON = require('../../assets/images/logo-icon.png');
 
 interface Reservation {
   id: number;
@@ -32,10 +34,9 @@ interface Reservation {
 
 export default function OwnerReservationsScreen() {
   const { user, token } = useAuth();
-  const { showToast } = useToast();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const isDesktop = Platform.OS === 'web' && width >= 768;
+  const isDesktop = Platform.OS === 'web' && width >= 900;
 
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,16 +69,19 @@ export default function OwnerReservationsScreen() {
 
   const updateStatus = async (id: number, action: 'confirm' | 'reject') => {
     try {
-      const response = await fetch(`${API_URL}/api/reservations/${id}/${action}`, {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch(
+        `${API_URL}/api/reservations/${id}/${action}`,
+        {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
-      showToast(data.message, 'success');
+      alert(data.message);
       loadReservations();
     } catch (err: any) {
-      showToast(err.message, 'error');
+      alert(err.message);
     }
   };
 
@@ -90,18 +94,57 @@ export default function OwnerReservationsScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.contentWrapper, isDesktop && styles.contentWrapperDesktop]}>
-        <Header title="Demandes reçues" showBackButton={false} />
+    <View style={styles.screen}>
+      <FlatList
+        data={reservations}
+        keyExtractor={(item) => item.id.toString()}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ flexGrow: 1 }}
+        ListHeaderComponent={
+          <>
+            {/* ---------- BANNIÈRE PLEINE LARGEUR (owner style) ---------- */}
+            <View style={styles.header}>
+              <View style={styles.headerGlowTop} pointerEvents="none" />
+              <View style={styles.headerGlowBottom} pointerEvents="none" />
 
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+              <View style={[styles.headerInner, isDesktop && styles.headerInnerDesktop]}>
+                <TouchableOpacity
+                  style={styles.brand}
+                  onPress={() => router.push('/')}
+                  activeOpacity={0.85}
+                >
+                  <View style={styles.brandLogoBox}>
+                    <Image source={LOGO_ICON} style={styles.brandLogo} resizeMode="cover" />
+                  </View>
+                  <View>
+                    <View style={styles.brandNameRow}>
+                      <Text style={styles.brandFoot}>FOOT</Text>
+                      <Text style={styles.brandBook}>BOOK</Text>
+                    </View>
+                    <Text style={styles.brandTagline}>TERRAINS DE FOOT</Text>
+                  </View>
+                </TouchableOpacity>
 
-        <FlatList
-          data={reservations}
-          keyExtractor={(item) => item.id.toString()}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 40 }}
-          renderItem={({ item }) => (
+                <Text style={styles.greeting}>
+                  {user ? `Bonjour, ${user.name}` : 'Bonjour'}
+                </Text>
+                <Text style={styles.headerTitle}>Demandes reçues</Text>
+
+                <View style={styles.headerTagRow}>
+                  <Ionicons name="sparkles-outline" size={13} color="#4ADE80" />
+                  <Text style={styles.headerTag}>GÉREZ VOS RÉSERVATIONS</Text>
+                </View>
+              </View>
+            </View>
+
+            {/* ---------- CONTENU CENTRÉ ---------- */}
+            <View style={[styles.content, isDesktop && styles.contentDesktop]}>
+              {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            </View>
+          </>
+        }
+        renderItem={({ item }) => (
+          <View style={[styles.itemWrapper, isDesktop && styles.itemWrapperDesktop]}>
             <Card style={styles.card}>
               <View style={styles.cardHeader}>
                 <Text style={styles.terrainName} numberOfLines={1}>
@@ -112,22 +155,38 @@ export default function OwnerReservationsScreen() {
 
               <View style={styles.infoBlock}>
                 <View style={styles.infoRow}>
-                  <Ionicons name="person-outline" size={16} color={theme.colors.textMuted} />
+                  <Ionicons
+                    name="person-outline"
+                    size={16}
+                    color={theme.colors.textMuted}
+                  />
                   <Text style={styles.infoText}>{item.client_name}</Text>
                 </View>
 
                 <View style={styles.infoRow}>
-                  <Ionicons name="call-outline" size={16} color={theme.colors.textMuted} />
+                  <Ionicons
+                    name="call-outline"
+                    size={16}
+                    color={theme.colors.textMuted}
+                  />
                   <Text style={styles.infoText}>{item.client_phone}</Text>
                 </View>
 
                 <View style={styles.infoRow}>
-                  <Ionicons name="calendar-outline" size={16} color={theme.colors.textMuted} />
+                  <Ionicons
+                    name="calendar-outline"
+                    size={16}
+                    color={theme.colors.textMuted}
+                  />
                   <Text style={styles.infoText}>{item.date}</Text>
                 </View>
 
                 <View style={styles.infoRow}>
-                  <Ionicons name="time-outline" size={16} color={theme.colors.textMuted} />
+                  <Ionicons
+                    name="time-outline"
+                    size={16}
+                    color={theme.colors.textMuted}
+                  />
                   <Text style={styles.infoText}>
                     {item.start_time} - {item.end_time}
                   </Text>
@@ -153,36 +212,29 @@ export default function OwnerReservationsScreen() {
                 </View>
               )}
             </Card>
-          )}
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="calendar-clear-outline" size={48} color={theme.colors.textLight} />
-              <Text style={styles.emptyText}>
-                Aucune demande de réservation pour le moment.
-              </Text>
-            </View>
-          }
-        />
-      </View>
+          </View>
+        )}
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Ionicons
+              name="calendar-clear-outline"
+              size={48}
+              color={theme.colors.textLight}
+            />
+            <Text style={styles.emptyText}>
+              Aucune demande de réservation pour le moment.
+            </Text>
+          </View>
+        }
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
     backgroundColor: theme.colors.background,
-    alignItems: 'center',
-  },
-  contentWrapper: {
-    flex: 1,
-    width: '100%',
-    paddingTop: 40,
-    paddingHorizontal: theme.spacing.md,
-  },
-  contentWrapperDesktop: {
-    maxWidth: 800,
-    paddingTop: theme.spacing.lg,
   },
   centered: {
     flex: 1,
@@ -190,10 +242,133 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: theme.colors.background,
   },
+
+  // ---------- BANNIÈRE (style owner) ----------
+  header: {
+    backgroundColor: '#0B1120',
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    overflow: 'hidden',
+    position: 'relative',
+    marginBottom: 18,
+  },
+  headerInner: {
+    paddingTop: Platform.OS === 'web' ? 44 : 64,
+    paddingBottom: 28,
+    paddingHorizontal: theme.spacing.md,
+    width: '100%',
+  },
+  headerInnerDesktop: {
+    maxWidth: 900,
+    alignSelf: 'center',
+    paddingHorizontal: theme.spacing.lg,
+  },
+  headerGlowTop: {
+    position: 'absolute',
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: 'rgba(22, 163, 74, 0.18)',
+    top: -120,
+    right: -80,
+  },
+  headerGlowBottom: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: 'rgba(59, 130, 246, 0.12)',
+    bottom: -100,
+    left: -60,
+  },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    alignSelf: 'flex-start',
+    marginBottom: 20,
+  },
+  brandLogoBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: '#0B1120',
+    shadowColor: '#16A34A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  brandLogo: { width: '100%', height: '100%' },
+  brandNameRow: { flexDirection: 'row', alignItems: 'center' },
+  brandFoot: {
+    fontSize: 18,
+    fontFamily: theme.fonts.black,
+    color: '#FFFFFF',
+    letterSpacing: 1.2,
+  },
+  brandBook: {
+    fontSize: 18,
+    fontFamily: theme.fonts.black,
+    color: '#4ADE80',
+    letterSpacing: 1.2,
+  },
+  brandTagline: {
+    fontSize: 9,
+    fontFamily: theme.fonts.semibold,
+    color: '#64748B',
+    letterSpacing: 1.6,
+    marginTop: 2,
+  },
+  greeting: {
+    color: '#CBD5E1',
+    fontSize: 14,
+    fontFamily: theme.fonts.semibold,
+    marginBottom: 6,
+  },
+  headerTitle: {
+    fontSize: 28,
+    fontFamily: theme.fonts.bold,
+    color: '#FFFFFF',
+    marginBottom: 10,
+  },
+  headerTagRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  headerTag: {
+    color: '#94A3B8',
+    fontSize: 11,
+    fontFamily: theme.fonts.bold,
+    letterSpacing: 1.2,
+  },
+
+  // ---------- CONTENU ----------
+  content: {
+    paddingHorizontal: theme.spacing.md,
+    marginBottom: 8,
+  },
+  contentDesktop: {
+    maxWidth: 900,
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: theme.spacing.lg,
+  },
+  itemWrapper: {
+    paddingHorizontal: theme.spacing.md,
+  },
+  itemWrapperDesktop: {
+    maxWidth: 900,
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: theme.spacing.lg,
+  },
   errorText: {
     color: theme.colors.danger,
-    marginBottom: theme.spacing.md,
+    marginBottom: 12,
   },
+
+  // ---------- CARTE ----------
   card: {
     padding: theme.spacing.lg,
     marginBottom: theme.spacing.md,
@@ -209,14 +384,12 @@ const styles = StyleSheet.create({
   },
   terrainName: {
     fontSize: 17,
-    fontWeight: 'bold',
+    fontFamily: theme.fonts.bold,
     color: theme.colors.text,
     flex: 1,
     marginRight: 8,
   },
-  infoBlock: {
-    gap: theme.spacing.xs,
-  },
+  infoBlock: { gap: theme.spacing.xs },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -224,9 +397,9 @@ const styles = StyleSheet.create({
   },
   infoText: {
     fontSize: 14,
+    fontFamily: theme.fonts.medium,
     color: theme.colors.textMuted,
     marginLeft: 8,
-    fontWeight: '500',
   },
   actions: {
     flexDirection: 'row',
@@ -237,9 +410,12 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 10,
   },
+
+  // ---------- EMPTY ----------
   emptyContainer: {
     alignItems: 'center',
     marginTop: 60,
+    paddingHorizontal: theme.spacing.md,
   },
   emptyText: {
     textAlign: 'center',

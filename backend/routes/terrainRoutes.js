@@ -33,7 +33,7 @@ router.get('/:id', terrainController.getTerrainById);
 // Routes protégées (owner ou admin)
 // 👇 C'est ici qu'on ajoute upload.single('image') pour dire à Express d'accepter un fichier
 router.post('/', authenticate, authorize('owner', 'admin'), upload.single('image'), terrainController.createTerrain);
-router.put('/:id', authenticate, authorize('owner', 'admin'), terrainController.updateTerrain);
+router.put('/:id', authenticate, authorize('owner', 'admin'), upload.single('image'), terrainController.updateTerrain);
 router.delete('/:id', authenticate, authorize('owner', 'admin'), terrainController.deleteTerrain);
 
 // Routes pour les horaires et disponibilités

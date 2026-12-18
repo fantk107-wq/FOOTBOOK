@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -160,13 +161,23 @@ export default function TerrainDetailScreen() {
     if (selectedDate) setDate(selectedDate);
   };
 
+  // Sur le WEB : input HTML natif type="date"
+  const handleWebDateChange = (e: any) => {
+    const value: string = e?.target?.value || '';
+    const parts = value.split('-').map(Number);
+    if (parts.length === 3 && parts.every((n) => !isNaN(n))) {
+      setDate(new Date(parts[0], parts[1] - 1, parts[2]));
+    }
+  };
+
   const handleGoBack = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/');
   };
 
   const availableCount = slots.filter((s) => s.available).length;
-  const isOwnerOrAdmin = user && (user.role === 'owner' || user.role === 'admin');
+  const isOwnerOrAdmin =
+    user && (user.role === 'owner' || user.role === 'admin');
 
   if (loading) {
     return (
@@ -215,7 +226,10 @@ export default function TerrainDetailScreen() {
               onPress={() => setDate(q.date)}
             >
               <Text
-                style={[styles.quickDateText, active && styles.quickDateTextActive]}
+                style={[
+                  styles.quickDateText,
+                  active && styles.quickDateTextActive,
+                ]}
                 numberOfLines={1}
               >
                 {q.label}
@@ -225,26 +239,62 @@ export default function TerrainDetailScreen() {
         })}
       </View>
 
-      <TouchableOpacity
-        style={styles.dateSelector}
-        onPress={() => setShowPicker(true)}
-        activeOpacity={0.8}
-      >
-        <Ionicons name="calendar-outline" size={19} color={theme.colors.primary} />
-        <Text style={styles.dateSelectorText} numberOfLines={1}>
-          {formatDisplayDate(date)}
-        </Text>
-        <Ionicons name="chevron-down" size={18} color={theme.colors.textMuted} />
-      </TouchableOpacity>
+      {/* ---- SÉLECTEUR DE DATE : web (input natif) vs mobile (DateTimePicker) ---- */}
+      {Platform.OS === 'web' ? (
+        <View style={styles.webDateWrapper}>
+          {React.createElement('input', {
+            type: 'date',
+            value: formatDate(date),
+            min: formatDate(new Date()),
+            onChange: handleWebDateChange,
+            style: {
+              width: '100%',
+              padding: '14px 16px',
+              fontSize: '14px',
+              fontFamily: 'Inter_600SemiBold, system-ui, -apple-system, sans-serif',
+              color: theme.colors.text,
+              backgroundColor: theme.colors.background,
+              border: `1px solid ${theme.colors.border}`,
+              borderRadius: '12px',
+              outline: 'none',
+              cursor: 'pointer',
+              boxSizing: 'border-box',
+              textTransform: 'capitalize',
+            },
+          })}
+        </View>
+      ) : (
+        <>
+          <TouchableOpacity
+            style={styles.dateSelector}
+            onPress={() => setShowPicker(true)}
+            activeOpacity={0.8}
+          >
+            <Ionicons
+              name="calendar-outline"
+              size={19}
+              color={theme.colors.primary}
+            />
+            <Text style={styles.dateSelectorText} numberOfLines={1}>
+              {formatDisplayDate(date)}
+            </Text>
+            <Ionicons
+              name="chevron-down"
+              size={18}
+              color={theme.colors.textMuted}
+            />
+          </TouchableOpacity>
 
-      {showPicker && (
-        <DateTimePicker
-          value={date}
-          mode="date"
-          display="default"
-          onChange={onChangeDate}
-          minimumDate={new Date()}
-        />
+          {showPicker && (
+            <DateTimePicker
+              value={date}
+              mode="date"
+              display="default"
+              onChange={onChangeDate}
+              minimumDate={new Date()}
+            />
+          )}
+        </>
       )}
 
       <View style={styles.slotHeaderRow}>
@@ -262,7 +312,11 @@ export default function TerrainDetailScreen() {
         </View>
       ) : slots.length === 0 ? (
         <View style={styles.noSlotBox}>
-          <Ionicons name="time-outline" size={26} color={theme.colors.textLight} />
+          <Ionicons
+            name="time-outline"
+            size={26}
+            color={theme.colors.textLight}
+          />
           <Text style={styles.noSlotTitle}>Aucun créneau ce jour-là</Text>
           <Text style={styles.noSlotText}>
             Essayez une autre date ou un autre terrain.
@@ -324,7 +378,8 @@ export default function TerrainDetailScreen() {
             color={theme.colors.textMuted}
           />
           <Text style={styles.infoNoticeText}>
-            Vous êtes connecté en tant que {user?.role}. Seuls les clients peuvent réserver.
+            Vous êtes connecté en tant que {user?.role}. Seuls les clients
+            peuvent réserver.
           </Text>
         </View>
       ) : (
@@ -333,7 +388,8 @@ export default function TerrainDetailScreen() {
             title={
               selectedSlot
                 ? `Réserver ${selectedSlot} - ${
-                    slots.find((s) => s.start_time === selectedSlot)?.end_time || ''
+                    slots.find((s) => s.start_time === selectedSlot)?.end_time ||
+                    ''
                   }`
                 : 'Sélectionnez un créneau'
             }
@@ -344,7 +400,8 @@ export default function TerrainDetailScreen() {
             style={{ marginTop: theme.spacing.md }}
           />
           <Text style={styles.bookingHint}>
-            Le propriétaire devra confirmer votre demande. Le paiement se fait sur place.
+            Le propriétaire devra confirmer votre demande. Le paiement se fait
+            sur place.
           </Text>
         </>
       )}
@@ -365,7 +422,11 @@ export default function TerrainDetailScreen() {
       <View style={styles.practicalGrid}>
         <View style={styles.practicalItem}>
           <View style={styles.practicalIcon}>
-            <Ionicons name="time-outline" size={20} color={theme.colors.secondary} />
+            <Ionicons
+              name="time-outline"
+              size={20}
+              color={theme.colors.secondary}
+            />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.practicalTitle}>Créneaux de 2h</Text>
@@ -375,7 +436,11 @@ export default function TerrainDetailScreen() {
 
         <View style={styles.practicalItem}>
           <View style={styles.practicalIcon}>
-            <Ionicons name="cash-outline" size={20} color={theme.colors.secondary} />
+            <Ionicons
+              name="cash-outline"
+              size={20}
+              color={theme.colors.secondary}
+            />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.practicalTitle}>Paiement sur place</Text>
@@ -428,12 +493,20 @@ export default function TerrainDetailScreen() {
         {/* ---------- BANNIÈRE HERO (photo du terrain) ---------- */}
         <View style={styles.hero}>
           {hasImage ? (
-            <Image source={{ uri: imageUri! }} style={styles.heroImage} resizeMode="cover" />
+            <Image
+              source={{ uri: imageUri! }}
+              style={styles.heroImage}
+              resizeMode="cover"
+            />
           ) : (
             <View style={styles.heroPlaceholder}>
               <View style={styles.placeholderCircleLarge} />
               <View style={styles.placeholderCircleSmall} />
-              <Ionicons name="football" size={72} color={theme.colors.secondary} />
+              <Ionicons
+                name="football"
+                size={72}
+                color={theme.colors.secondary}
+              />
               <Text style={styles.placeholderLabel}>Photo à venir</Text>
             </View>
           )}
@@ -441,7 +514,6 @@ export default function TerrainDetailScreen() {
           <View style={styles.heroOverlay} />
 
           <View style={[styles.heroInner, isDesktop && styles.heroInnerDesktop]}>
-            {/* Ligne du haut : retour + logo */}
             <View style={styles.heroTopRow}>
               <TouchableOpacity
                 style={styles.backCircle}
@@ -470,7 +542,6 @@ export default function TerrainDetailScreen() {
               </TouchableOpacity>
             </View>
 
-            {/* Ligne du bas : badge type + titre + localisation */}
             <View>
               <View style={styles.heroTypeBadge}>
                 <Text style={styles.heroTypeBadgeText}>{terrain.type}</Text>
@@ -479,7 +550,11 @@ export default function TerrainDetailScreen() {
                 {terrain.name}
               </Text>
               <View style={styles.heroLocationRow}>
-                <Ionicons name="location-outline" size={16} color="#E2E8F0" />
+                <Ionicons
+                  name="location-outline"
+                  size={16}
+                  color="#E2E8F0"
+                />
                 <Text style={styles.heroLocationText} numberOfLines={1}>
                   {terrain.location}
                 </Text>
@@ -512,10 +587,7 @@ export default function TerrainDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
+  screen: { flex: 1, backgroundColor: theme.colors.background },
   centered: {
     flex: 1,
     justifyContent: 'center',
@@ -612,11 +684,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  heroBrand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
+  heroBrand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   heroLogoBox: {
     width: 34,
     height: 34,
@@ -631,14 +699,8 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 3,
   },
-  heroLogo: {
-    width: '100%',
-    height: '100%',
-  },
-  heroBrandTextRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
+  heroLogo: { width: '100%', height: '100%' },
+  heroBrandTextRow: { flexDirection: 'row', alignItems: 'center' },
   heroBrandFoot: {
     fontSize: 15,
     fontFamily: theme.fonts.black,
@@ -702,13 +764,8 @@ const styles = StyleSheet.create({
     gap: 32,
     alignItems: 'flex-start',
   },
-  leftColumn: {
-    flex: 1.4,
-  },
-  rightColumn: {
-    flex: 1,
-    minWidth: 340,
-  },
+  leftColumn: { flex: 1.4 },
+  rightColumn: { flex: 1, minWidth: 340 },
   titleDesktop: {
     fontSize: 26,
     fontFamily: theme.fonts.bold,
@@ -717,9 +774,7 @@ const styles = StyleSheet.create({
   },
 
   // ---------- DESCRIPTION / INFOS PRATIQUES / OWNER ----------
-  sectionBlock: {
-    marginBottom: 20,
-  },
+  sectionBlock: { marginBottom: 20 },
   sectionHeading: {
     fontSize: 18,
     fontFamily: theme.fonts.bold,
@@ -875,9 +930,13 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.semibold,
     color: theme.colors.textMuted,
   },
-  quickDateTextActive: {
-    color: '#FFFFFF',
+  quickDateTextActive: { color: '#FFFFFF' },
+
+  // 🌐 Web date input wrapper
+  webDateWrapper: {
+    marginBottom: 20,
   },
+
   dateSelector: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -908,10 +967,7 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.semibold,
     color: theme.colors.secondary,
   },
-  slotsLoadingBox: {
-    paddingVertical: 24,
-    alignItems: 'center',
-  },
+  slotsLoadingBox: { paddingVertical: 24, alignItems: 'center' },
   noSlotBox: {
     backgroundColor: theme.colors.background,
     borderRadius: theme.radius.md,
@@ -966,9 +1022,7 @@ const styles = StyleSheet.create({
     fontFamily: theme.fonts.semibold,
     color: theme.colors.text,
   },
-  slotPillTextSelected: {
-    color: '#FFFFFF',
-  },
+  slotPillTextSelected: { color: '#FFFFFF' },
   slotPillTextDisabled: {
     color: theme.colors.textLight,
     textDecorationLine: 'line-through',

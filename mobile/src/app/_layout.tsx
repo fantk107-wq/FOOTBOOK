@@ -60,6 +60,7 @@ function AppLayout() {
           <Stack.Screen name="owner-reservations" />
           <Stack.Screen name="admin-terrains" />
           <Stack.Screen name="add-terrain" />
+          <Stack.Screen name="edit-terrain" />
           <Stack.Screen name="manage-schedules" />
           <Stack.Screen name="owner-dashboard" />
           <Stack.Screen name="admin-dashboard" />

@@ -126,7 +126,14 @@ exports.updateTerrain = (req, res) => {
   try {
     const { id } = req.params;
     const { name, description, location, type, price_per_slot } = req.body;
+    const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
 
+    // Validation
+    if (!name || !location || !type || !price_per_slot) {
+      return res.status(400).json({ error: 'Nom, localisation, type et prix sont requis.' });
+    }
+
+    // Vérifier existence + propriétaire
     const terrain = db.prepare('SELECT * FROM terrains WHERE id = ?').get(id);
     if (!terrain) {
       return res.status(404).json({ error: 'Terrain non trouvé.' });
@@ -139,7 +146,13 @@ exports.updateTerrain = (req, res) => {
       UPDATE terrains
       SET name = ?, description = ?, location = ?, type = ?, price_per_slot = ?
       WHERE id = ?
-    `).run(name, description, location, type, price_per_slot, id);
+    `).run(name, description || '', location, type, price_per_slot, id);
+
+    // Si une nouvelle image a été envoyée, on remplace les anciennes
+    if (imageUrl) {
+      db.prepare('DELETE FROM terrain_images WHERE terrain_id = ?').run(id);
+      db.prepare('INSERT INTO terrain_images (terrain_id, image_url) VALUES (?, ?)').run(id, imageUrl);
+    }
 
     const updatedTerrain = db.prepare('SELECT * FROM terrains WHERE id = ?').get(id);
 
