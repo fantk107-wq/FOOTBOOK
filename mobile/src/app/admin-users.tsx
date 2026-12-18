@@ -17,6 +17,7 @@ import { Header } from '../components/ui/Header';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Ionicons } from '@expo/vector-icons';
+import { useToast } from '../contexts/ToastContext';
 
 interface User {
   id: number;
@@ -43,6 +44,7 @@ const roleColors: Record<string, { bg: string; text: string }> = {
 
 export default function AdminUsersScreen() {
   const { user, token } = useAuth();
+  const { showToast } = useToast();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isDesktop = Platform.OS === 'web' && width >= 768;
@@ -90,10 +92,10 @@ export default function AdminUsersScreen() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
-      alert(data.message);
+      showToast(data.message, 'success');
       loadUsers();
     } catch (err: any) {
-      alert(err.message);
+      showToast(err.message, 'error');
     }
   };
 

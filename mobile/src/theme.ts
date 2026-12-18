@@ -21,17 +21,26 @@ export const spacing = {
   xs: 4, sm: 8, md: 16, lg: 24, xl: 32,
 };
 
+export const fonts = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
+  black: 'Inter_900Black',
+};
+
 export const typography = {
-  h1: { fontSize: 32, fontWeight: 'bold' as const, color: colors.text },
-  h2: { fontSize: 24, fontWeight: 'bold' as const, color: colors.text },
-  h3: { fontSize: 20, fontWeight: 'bold' as const, color: colors.text },
-  body: { fontSize: 16, color: colors.text },
-  caption: { fontSize: 14, color: colors.textMuted },
+  h1: { fontSize: 32, fontFamily: fonts.bold, color: colors.text },
+  h2: { fontSize: 24, fontFamily: fonts.bold, color: colors.text },
+  h3: { fontSize: 20, fontFamily: fonts.semibold, color: colors.text },
+  body: { fontSize: 16, fontFamily: fonts.regular, color: colors.text },
+  caption: { fontSize: 14, fontFamily: fonts.regular, color: colors.textMuted },
 };
 
 export const theme = {
   colors,
   spacing,
   typography,
+  fonts,
   radius: { sm: 8, md: 12, lg: 16, full: 9999 },
 };

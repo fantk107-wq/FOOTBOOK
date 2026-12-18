@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: 16,
-    fontWeight: '600',
+    fontFamily: theme.fonts.semibold ,
   },
   icon: {
     marginRight: 8,

@@ -1,8 +1,12 @@
-// L'adresse IP de ton ordinateur sur le réseau Wi-Fi
-// ⚠️ Si ton IP change un jour, modifie uniquement cette ligne.
-export const API_URL = 'http://192.168.1.75:3000';
+import { Platform } from 'react-native';
 
-// Fonction utilitaire pour faire des requêtes GET simples
+// Sur Web → localhost (fonctionne toujours sur PC)
+// Sur mobile (Expo Go) → l'IP de ton PC sur le Wi-Fi
+export const API_URL =
+  Platform.OS === 'web'
+    ? 'http://localhost:3000'
+    : 'http://192.168.1.70:3000';
+
 export async function fetchData(endpoint) {
   try {
     const response = await fetch(`${API_URL}${endpoint}`);

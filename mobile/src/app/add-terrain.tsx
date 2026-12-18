@@ -10,9 +10,11 @@ import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { Ionicons } from '@expo/vector-icons';
+import { useToast } from '../contexts/ToastContext';
 
 export default function AddTerrainScreen() {
   const { token } = useAuth();
+  const { showToast } = useToast();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isDesktop = Platform.OS === 'web' && width >= 768;
@@ -78,7 +80,7 @@ export default function AddTerrainScreen() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Erreur lors de la création.');
       
-      alert('Terrain créé avec succès ! En attente de validation.');
+      showToast('Terrain créé avec succès ! En attente de validation.', 'success');
       
       // Redirection sécurisée
       if (router.canGoBack()) {

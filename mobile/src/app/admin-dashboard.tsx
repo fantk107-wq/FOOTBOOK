@@ -1,13 +1,24 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensions, Platform } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import { API_URL } from '../services/api';
 import { theme } from '../theme';
-import { Header } from '../components/ui/Header';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Ionicons } from '@expo/vector-icons';
+
+const LOGO_ICON = require('../../assets/images/logo-icon.png');
 
 interface AdminStats {
   totalUsers: number;
@@ -22,7 +33,7 @@ export default function AdminDashboardScreen() {
   const { user, token } = useAuth();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const isDesktop = Platform.OS === 'web' && width >= 768;
+  const isDesktop = Platform.OS === 'web' && width >= 900;
 
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -58,14 +69,59 @@ export default function AdminDashboardScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.contentWrapper, isDesktop && styles.contentWrapperDesktop]}>
-        <Header title="Tableau de bord Admin" showBackButton={false} />
+    <View style={styles.screen}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 48 }}
+      >
+        {/* ---------- BANNIÈRE PLEINE LARGEUR ---------- */}
+        <View style={styles.header}>
+          <View style={styles.headerGlowTop} pointerEvents="none" />
+          <View style={styles.headerGlowBottom} pointerEvents="none" />
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-          <Text style={styles.welcome}>Bonjour, {user?.name}</Text>
-          <Text style={styles.subtitle}>Vue d'ensemble de la plateforme FootBook</Text>
+          <View style={[styles.headerInner, isDesktop && styles.headerInnerDesktop]}>
+            {/* Marque */}
+            <TouchableOpacity
+              style={styles.brand}
+              onPress={() => router.push('/')}
+              activeOpacity={0.85}
+            >
+              <View style={styles.brandLogoBox}>
+                <Image
+                  source={LOGO_ICON}
+                  style={styles.brandLogo}
+                  resizeMode="cover"
+                />
+              </View>
+              <View>
+                <View style={styles.brandNameRow}>
+                  <Text style={styles.brandFoot}>FOOT</Text>
+                  <Text style={styles.brandBook}>BOOK</Text>
+                </View>
+                <Text style={styles.brandTagline}>TERRAINS DE FOOT</Text>
+              </View>
+            </TouchableOpacity>
 
+            {/* Salutation */}
+            <Text style={styles.greeting}>
+              {user ? `Bonjour, ${user.name}` : 'Bonjour'}
+            </Text>
+
+            {/* Titre */}
+            <Text style={styles.headerTitle}>Tableau de bord</Text>
+
+            {/* Tag */}
+            <View style={styles.headerTagRow}>
+              <Ionicons name="sparkles-outline" size={13} color="#4ADE80" />
+              <Text style={styles.headerTag}>VUE D'ENSEMBLE DE LA PLATEFORME</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* ---------- CONTENU CENTRÉ ---------- */}
+        <View style={[styles.content, isDesktop && styles.contentDesktop]}>
+          {/* Statistiques */}
+          <Text style={styles.sectionTitle}>Statistiques</Text>
           <View style={styles.statsGrid}>
             <Card style={styles.statCard}>
               <View style={[styles.iconCircle, { backgroundColor: '#DBEAFE' }]}>
@@ -73,11 +129,18 @@ export default function AdminDashboardScreen() {
               </View>
               <Text style={styles.statNumber}>{stats?.totalUsers ?? 0}</Text>
               <Text style={styles.statLabel}>Utilisateurs</Text>
-              <Text style={styles.statSub}>{stats?.totalClients ?? 0} clients · {stats?.totalOwners ?? 0} owners</Text>
+              <Text style={styles.statSub}>
+                {stats?.totalClients ?? 0} clients · {stats?.totalOwners ?? 0} owners
+              </Text>
             </Card>
 
             <Card style={styles.statCard}>
-              <View style={[styles.iconCircle, { backgroundColor: theme.colors.secondaryLight }]}>
+              <View
+                style={[
+                  styles.iconCircle,
+                  { backgroundColor: theme.colors.secondaryLight },
+                ]}
+              >
                 <Ionicons name="football" size={24} color={theme.colors.secondary} />
               </View>
               <Text style={styles.statNumber}>{stats?.totalTerrains ?? 0}</Text>
@@ -96,43 +159,203 @@ export default function AdminDashboardScreen() {
               <View style={[styles.iconCircle, { backgroundColor: '#FCE7F3' }]}>
                 <Ionicons name="calendar" size={24} color="#DB2777" />
               </View>
-              <Text style={styles.statNumber}>{stats?.totalReservations ?? 0}</Text>
+              <Text style={styles.statNumber}>
+                {stats?.totalReservations ?? 0}
+              </Text>
               <Text style={styles.statLabel}>Réservations</Text>
             </Card>
           </View>
 
+          {/* Actions rapides */}
           <Text style={styles.sectionTitle}>Actions rapides</Text>
-
-          <Button
-            title="Gérer les terrains"
-            iconName="shield-checkmark-outline"
-            onPress={() => router.push('/admin-terrains')}
-          />
-          <Button
-            title="Gérer les utilisateurs"
-            variant="outline"
-            iconName="people-outline"
-            onPress={() => router.push('/admin-users')}
-            style={{ marginTop: theme.spacing.sm }}
-          />
-        </ScrollView>
-      </View>
+          <View style={styles.actions}>
+            <Button
+              title="Gérer les terrains"
+              iconName="shield-checkmark-outline"
+              onPress={() => router.push('/admin-terrains')}
+            />
+            <Button
+              title="Gérer les utilisateurs"
+              variant="outline"
+              iconName="people-outline"
+              onPress={() => router.push('/admin-users')}
+            />
+          </View>
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.background, alignItems: 'center' },
-  contentWrapper: { flex: 1, width: '100%', paddingTop: 40, paddingHorizontal: theme.spacing.md },
-  contentWrapperDesktop: { maxWidth: 800, paddingTop: theme.spacing.lg },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  welcome: { fontSize: 24, fontWeight: 'bold', color: theme.colors.text },
-  subtitle: { fontSize: 15, color: theme.colors.textMuted, marginBottom: theme.spacing.lg },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  statCard: { width: '48%', alignItems: 'center', paddingVertical: theme.spacing.lg, marginBottom: theme.spacing.sm },
-  iconCircle: { width: 50, height: 50, borderRadius: 25, justifyContent: 'center', alignItems: 'center', marginBottom: theme.spacing.sm },
-  statNumber: { fontSize: 28, fontWeight: 'bold', color: theme.colors.text },
-  statLabel: { fontSize: 13, color: theme.colors.textMuted, marginTop: 4 },
-  statSub: { fontSize: 11, color: theme.colors.textLight, marginTop: 2, textAlign: 'center' },
-  sectionTitle: { fontSize: 18, fontWeight: 'bold', color: theme.colors.text, marginTop: theme.spacing.xl, marginBottom: theme.spacing.md },
+  screen: { flex: 1, backgroundColor: theme.colors.background },
+  centered: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: theme.colors.background,
+  },
+
+  // ---------- BANNIÈRE ----------
+  header: {
+    backgroundColor: '#0B1120',
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    overflow: 'hidden',
+    position: 'relative',
+    marginBottom: 18,
+  },
+  headerInner: {
+    paddingTop: Platform.OS === 'web' ? 44 : 64,
+    paddingBottom: 28,
+    paddingHorizontal: theme.spacing.md,
+    width: '100%',
+  },
+  headerInnerDesktop: {
+    maxWidth: 900,
+    alignSelf: 'center',
+    paddingHorizontal: theme.spacing.lg,
+  },
+  headerGlowTop: {
+    position: 'absolute',
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: 'rgba(168, 85, 247, 0.18)',
+    top: -120,
+    right: -80,
+  },
+  headerGlowBottom: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    backgroundColor: 'rgba(59, 130, 246, 0.12)',
+    bottom: -100,
+    left: -60,
+  },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    alignSelf: 'flex-start',
+    marginBottom: 20,
+  },
+  brandLogoBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: '#0B1120',
+    shadowColor: '#A855F7',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.45,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  brandLogo: { width: '100%', height: '100%' },
+  brandNameRow: { flexDirection: 'row', alignItems: 'center' },
+  brandFoot: {
+    fontSize: 18,
+    fontFamily: theme.fonts.black,
+    color: '#FFFFFF',
+    letterSpacing: 1.2,
+  },
+  brandBook: {
+    fontSize: 18,
+    fontFamily: theme.fonts.black,
+    color: '#C084FC',
+    letterSpacing: 1.2,
+  },
+  brandTagline: {
+    fontSize: 9,
+    fontFamily: theme.fonts.semibold,
+    color: '#64748B',
+    letterSpacing: 1.6,
+    marginTop: 2,
+  },
+  greeting: {
+    color: '#CBD5E1',
+    fontSize: 14,
+    fontFamily: theme.fonts.semibold,
+    marginBottom: 6,
+  },
+  headerTitle: {
+    fontSize: 28,
+    fontFamily: theme.fonts.bold,
+    color: '#FFFFFF',
+    marginBottom: 10,
+  },
+  headerTagRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  headerTag: {
+    color: '#94A3B8',
+    fontSize: 11,
+    fontFamily: theme.fonts.bold,
+    letterSpacing: 1.2,
+  },
+
+  // ---------- CONTENU ----------
+  content: {
+    paddingHorizontal: theme.spacing.md,
+  },
+  contentDesktop: {
+    maxWidth: 900,
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: theme.spacing.lg,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontFamily: theme.fonts.bold,
+    color: theme.colors.text,
+    marginBottom: 10,
+    marginTop: 4,
+  },
+
+  // ---------- STATS ----------
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  statCard: {
+    width: '48%',
+    alignItems: 'center',
+    paddingVertical: theme.spacing.lg,
+    marginBottom: theme.spacing.sm,
+  },
+  iconCircle: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: theme.spacing.sm,
+  },
+  statNumber: {
+    fontSize: 28,
+    fontFamily: theme.fonts.bold,
+    color: theme.colors.text,
+  },
+  statLabel: {
+    fontSize: 13,
+    fontFamily: theme.fonts.medium,
+    color: theme.colors.textMuted,
+    marginTop: 4,
+  },
+  statSub: {
+    fontSize: 11,
+    fontFamily: theme.fonts.regular,
+    color: theme.colors.textLight,
+    marginTop: 2,
+    textAlign: 'center',
+  },
+
+  // ---------- ACTIONS ----------
+  actions: {
+    gap: 10,
+  },
 });

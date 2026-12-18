@@ -39,7 +39,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    const response = await fetch('http://192.168.1.75:3000/api/auth/login', {
+    const response = await fetch('http://192.168.1.70:3000/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem('user', JSON.stringify(data.user));
   };
     const register = async (name: string, email: string, password: string, phone: string, role: string) => {
-    const response = await fetch('http://192.168.1.75:3000/api/auth/register', {
+    const response = await fetch('http://192.168.1.70:3000/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, email, password, phone, role }),

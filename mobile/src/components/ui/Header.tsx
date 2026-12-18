@@ -59,6 +59,7 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   title: {
+    fontFamily: theme.fonts.bold,
     fontSize: 22,
     fontWeight: 'bold',
     color: theme.colors.text,

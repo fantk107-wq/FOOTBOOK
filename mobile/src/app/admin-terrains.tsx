@@ -9,6 +9,7 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Ionicons } from '@expo/vector-icons';
+import { useToast } from '../contexts/ToastContext';
 
 interface Terrain {
   id: number;
@@ -23,6 +24,7 @@ type FilterType = 'all' | 'pending' | 'approved' | 'disabled';
 
 export default function AdminTerrainsScreen() {
   const { user, token } = useAuth();
+  const { showToast } = useToast();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isDesktop = Platform.OS === 'web' && width >= 768;
@@ -66,10 +68,10 @@ export default function AdminTerrainsScreen() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
-      alert(data.message);
+      showToast(data.message, 'success');
       loadTerrains();
     } catch (err: any) {
-      alert(err.message);
+      showToast(err.message, 'error');
     }
   };
 

@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { theme } from '../theme';
+
+const LOGO_WORDMARK = require('../../assets/images/logo-wordmark.png');
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -33,10 +35,10 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>FOOTBOOK</Text>
-        <Text style={styles.subtitle}>Connectez-vous à votre compte</Text>
+      <View style={styles.logoBadge}>
+        <Image source={LOGO_WORDMARK} style={styles.logoImage} resizeMode="contain" />
       </View>
+      <Text style={styles.subtitle}>Connectez-vous à votre compte</Text>
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -59,18 +61,18 @@ export default function LoginScreen() {
         iconName="lock-closed-outline"
       />
 
-      <Button 
-        title="Se connecter" 
-        onPress={handleLogin} 
-        loading={loading} 
+      <Button
+        title="Se connecter"
         iconName="log-in-outline"
+        onPress={handleLogin}
+        loading={loading}
         style={{ marginTop: 16 }}
       />
 
-      <Button 
-        title="Créer un compte" 
+      <Button
+        title="Créer un compte"
         variant="outline"
-        onPress={() => router.push('/register')} 
+        onPress={() => router.push('/register')}
         style={{ marginTop: 12 }}
       />
     </View>
@@ -84,25 +86,37 @@ const styles = StyleSheet.create({
     padding: 24,
     justifyContent: 'center',
   },
-  header: {
-    alignItems: 'center',
-    marginBottom: 40,
+  logoBadge: {
+    alignSelf: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 3,
   },
-  title: {
-    fontSize: 36,
-    fontWeight: '900',
-    color: theme.colors.primary,
-    letterSpacing: 1,
-    marginBottom: 8,
+  logoImage: {
+    width: 220,
+    height: 70,
   },
   subtitle: {
     fontSize: 16,
+    fontFamily: theme.fonts.medium,
     color: theme.colors.textMuted,
+    textAlign: 'center',
+    marginBottom: 32,
   },
   errorText: {
     color: theme.colors.danger,
     textAlign: 'center',
     marginBottom: 16,
     fontSize: 14,
+    fontFamily: theme.fonts.medium,
   },
 });

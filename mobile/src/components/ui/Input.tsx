@@ -41,6 +41,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
   },
   label: {
+    fontFamily: theme.fonts.semibold,
     fontSize: 14,
     fontWeight: '600',
     color: theme.colors.text,
@@ -63,6 +64,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.danger,
   },
   input: {
+    fontFamily: theme.fonts.regular,
     flex: 1,
     paddingVertical: 12,
     fontSize: 16,
@@ -75,5 +77,6 @@ const styles = StyleSheet.create({
     color: theme.colors.danger,
     fontSize: 12,
     marginTop: 4,
+    fontFamily: theme.fonts.medium,
   },
 });
